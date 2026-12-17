@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030614">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Lasso the Moon · For You</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#02040d;color:#f3f6ff;text-align:center}
+#sky{position:fixed;inset:0;pointer-events:none}
+main{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100svh;padding:28px 8px}
+#moon{width:min(87vw,54svh,530px);aspect-ratio:1;cursor:pointer;filter:drop-shadow(0 0 10px #91bfff30)}
+h1{margin:1.2vh 0 0;font:italic 400 clamp(20px,min(5.7vw,3.7vh),36px)/1.36 Georgia,'Times New Roman',serif;text-shadow:0 0 22px #b3ceff50}
+em{color:#ffdeb1}
+.divider{display:flex;align-items:center;gap:13px;color:#f5d5a4;font-size:15px;margin:2.6vh 0}
+.divider:before,.divider:after{content:'';width:65px;height:1px;background:linear-gradient(90deg,transparent,#dcb98d88)}
+.divider:after{transform:rotate(180deg)}
+button,a{color:inherit}
+button{display:flex;align-items:center;gap:13px;text-align:left;background:#11182aaa;border:1px solid #99b8ef42;border-radius:40px;padding:9px 24px 9px 10px;cursor:pointer;transition:.3s}
+button:hover{border-color:#efcc96;background:#151e34}
+#icon{border-radius:50%;background:#ffe0b4;color:#182039;display:grid;place-items:center;width:35px;height:35px;font-size:13px}
+strong{display:block;font:500 14px Arial;letter-spacing:.3px}
+small{display:block;font:11px Arial;letter-spacing:1px;color:#afbfdd;margin-top:4px}
+#panel{margin:18px auto 0;width:min(92vw,356px)}
+iframe{border:0;width:100%;display:block;height:200px;border-radius:12px}
+a{font:13px Arial;color:#b7c9ea;display:inline-block;margin-top:12px}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+<canvas id="moon" width="900" height="900" role="img" aria-label="A moon made of letters, slowly waxing and waning"></canvas>
+<h1>I cast out a lasso and<br> pulled the moon <em>to you.</em></h1>
+<div class="divider" aria-hidden="true">✦</div>
+<button id="music" aria-label="Play Lasso The Moon by Ashe"><span id="icon">▶︎</span><span><strong>Lasso The Moon</strong><small>Ashe</small></span></button>
+<div id="panel" hidden>
+<div id="notice" lang="th" role="status" style="font:14px/1.6 sans-serif;color:#d3def6;margin-bottom:8px"></div>
+<div id="player"></div>
+<label style="cursor:pointer;font:14px sans-serif;text-decoration:underline">เลือกไฟล์เพลงจากเครื่อง<input id="pick" type="file" accept="audio/*" style="display:block;width:1px;height:1px;opacity:0;margin:auto"></label>
+<a href="https://www.youtube.com/watch?v=dIaiiQIcVQ4" target="_blank" rel="noopener">Listen on YouTube ↗</a>
+</div>
+</main>
+<script>
+const cycle=24, tau=Math.PI*2, $=id=>document.getElementById(id);
+const sky=$('sky'),s=sky.getContext('2d'),moon=$('moon'),m=moon.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed=42;
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+const stars=Array.from({length:520},()=>[rand(),rand(),rand(),rand()*tau]);
+function resize(){
+ const d=Math.min(devicePixelRatio,2);
+ sky.width=innerWidth*d;sky.height=innerHeight*d;
+ sky.style.width=innerWidth+'px';sky.style.height=innerHeight+'px';s.setTransform(d,0,0,d,0,0);
+}
+resize();addEventListener('resize',()=>{resize();last=-100});
+function night(t){
+ const w=innerWidth,h=innerHeight;
+ const g=s.createRadialGradient(w/2,h*.37,0,w/2,h*.37,Math.max(w*.62,h*.7));
+ g.addColorStop(0,'#13284e');g.addColorStop(.47,'#070f24');g.addColorStop(1,'#01030b');
+ s.fillStyle=g;s.fillRect(0,0,w,h);
+ for(const [u,v,b,p] of stars.slice(0,Math.min(520,Math.round(w*h/1350)))){
+  let x=u*w,y=v*h,r=.25+b**4*1.15;
+  s.globalAlpha=.55+.35*Math.sin(t*(.55+b)+p);
+  s.fillStyle=p<1.6?'#ffdbab':'#c2deff';
+  s.beginPath();s.arc(x,y,r,0,tau);s.fill();
+  if(b>.965){s.fillRect(x-.4,y-4,.8,8);s.fillRect(x-3,y-.4,6,.8)}
+ }
+ s.globalAlpha=1;
+}
+// Surface markings and craters stay fixed while the direction of sunlight changes.
+const seas=[[-.38,-.45,.32],[-.68,-.04,.29],[-.34,.17,.22],[.2,-.51,.19],[.43,-.23,.26],[.69,.02,.18],[.78,-.36,.14]];
+const pits=Array.from({length:65},()=>[rand()*2-1,rand()*2-1,.025+.09*rand()]);
+const dots=[],chars=' .,:;-~+=!i|/tfrxvclunoeaO0XWM@';
+for(let row=0;row<44;row++)for(let col=0;col<72;col++){
+ let x=(col-35.5)/36,y=(row-21.5)/22,z2=1-x*x-y*y;
+ if(z2<0)continue;
+ let rock=.98+.2*(rand()-.5);
+ for(const [a,b,r] of seas)rock-=.42*Math.exp(-Math.pow(Math.hypot(x-a,y-b)/r,4));
+ for(const [a,b,r] of pits){
+  const d=Math.hypot(x-a,y-b)/r;
+  rock+=.18*Math.exp(-16*(d-1)**2)-.24*Math.exp(-d*d);
+ }
+ dots.push([x,y,Math.sqrt(z2),Math.max(.23,rock)]);
+}
+m.textAlign='center';m.textBaseline='middle';m.font='bold 18px monospace';
+function render(t){
+ night(t);
+ const angle=tau*(.39+t/cycle),sn=Math.sin(angle),cs=Math.cos(angle);
+ m.clearRect(0,0,900,900);
+ const glow=m.createRadialGradient(450,450,350,450,450,450);
+ glow.addColorStop(0,'#699bff10');glow.addColorStop(.4,'#699bff1a');glow.addColorStop(1,'#699bff00');
+ m.fillStyle=glow;m.fillRect(0,0,900,900);
+ m.fillStyle='#050d22';m.beginPath();m.arc(450,450,390,0,tau);m.fill();
+ for(const [x,y,z,rock] of dots){
+  const v=Math.min(1,.08+.04*z+rock*Math.pow(Math.max(0,x*sn-z*cs),.43));
+  m.fillStyle='rgb('+Math.round(20+235*v*v)+','+Math.round(43+212*v)+','+Math.min(255,Math.round(85+260*v))+')';
+  m.fillText(chars[Math.floor(v*(chars.length-1))],450+x*390,450+y*390);
+ }
+}
+let last=-100;
+function animate(ms){if((!still||last<0)&&ms-last>40){render(still?0:ms/1000);last=ms}requestAnimationFrame(animate)}
+requestAnimationFrame(animate);
+// Optional: keep a licensed song.mp3 beside index.html.
+const panel=$('panel'),music=$('music'),audio=new Audio(),local=location.protocol==='file:';
+let yt,ready=false,playing=false,requested=false,failed=false,usingAudio=true;
+audio.loop=true;
+function status(on){
+ playing=on;$('icon').textContent=on?'Ⅱ':'▶︎';
+ music.setAttribute('aria-label',(on?'Pause':'Play')+' Lasso The Moon by Ashe');
+}
+function tell(msg){
+ $('notice').textContent=msg;panel.hidden=false;
+}
+function fallback(){
+ status(false);
+ tell(local?'เปิดไฟล์โดยตรงอยู่ เลือกเพลงจากเครื่อง หรือเปิดผ่าน Live Server เพื่อใช้ YouTube':'โหลดเพลงไม่ได้ ลองเลือกไฟล์เพลงจากเครื่องหรือฟังบน YouTube');
+}
+function playAudio(){
+ audio.play().catch(e=>{
+  if(!usingAudio||e.name==='AbortError')return;
+  if(e.name==='NotAllowedError')tell('แตะปุ่ม ▶ เพื่อเล่นเพลง');
+  else if(audio.src.startsWith('blob:'))tell('อ่านไฟล์นี้ไม่ได้ ลองเลือกไฟล์ MP3 อื่น');
+  else youtube();
+ });
+}
+audio.onplaying=()=>{status(true);panel.hidden=true};
+audio.onpause=()=>{if(usingAudio)status(false)};
+$('pick').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ usingAudio=true;if(ready)yt.pauseVideo();
+ if(audio.src.startsWith('blob:'))URL.revokeObjectURL(audio.src);
+ audio.src=URL.createObjectURL(f);playAudio();
+};
+function toggle(){
+ requested=true;
+ if(usingAudio){if(playing)audio.pause();else playAudio();return}
+ if(failed||local){fallback();return}
+ if(!ready){tell('กำลังโหลด YouTube…');return}
+ if(playing)yt.pauseVideo();
+ else{yt.unMute();yt.playVideo();tell('หากเพลงยังไม่ดัง กด ▶ ในวิดีโอด้านล่าง')}
+}
+music.onclick=toggle;moon.onclick=toggle;
+function youtube(){
+ if(!usingAudio)return;
+ usingAudio=false;
+ if(local){if(requested)fallback();return}
+ const script=document.createElement('script');
+ script.src='https://www.youtube.com/iframe_api';
+ script.onerror=()=>{failed=true;if(requested&&!usingAudio)fallback()};
+ document.head.append(script);
+ setTimeout(()=>{if(!ready&&!usingAudio){failed=true;if(requested)fallback()}},9000);
+}
+window.onYouTubeIframeAPIReady=()=>{
+ if(usingAudio)return;
+ yt=new YT.Player('player',{videoId:'dIaiiQIcVQ4',width:356,height:200,
+ playerVars:{playsinline:1,rel:0,origin:location.origin},
+ events:{
+ onReady(){ready=true;failed=false;if(usingAudio)return;panel.hidden=false;yt.setVolume(65);yt.playVideo()},
+ onAutoplayBlocked(){if(!usingAudio){if(requested)tell('กด ▶ ในวิดีโอเพื่อเปิดเสียง');else panel.hidden=true}},
+ onStateChange(e){
+  if(usingAudio){if(e.data===1)yt.pauseVideo();return}
+  if(e.data===1){status(true);tell('')}
+  if(e.data===0||e.data===2)status(false)
+ },
+ onError(e){if(usingAudio)return;failed=true;status(false);tell('YouTube เล่นเพลงไม่ได้ (รหัส '+e.data+') เลือกเพลงจากเครื่องได้ด้านล่าง')}
+ }});
+};
+audio.onerror=()=>{if(usingAudio&&!audio.src.startsWith('blob:'))youtube()};
+audio.src='song.mp3';
+playAudio();
+</script>
+</body>
+</html>
